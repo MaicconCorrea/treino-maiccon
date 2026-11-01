@@ -9,6 +9,7 @@ import { calcularSemana } from "@/lib/nutricao";
 import { TIPO_CORRIDA } from "@/lib/corrida";
 import { DAYNAME, ORDEM, itens, proximoDaFila, type Dia, type Local, type Tempo } from "@/lib/treinos";
 import Sheet from "@/components/sheet";
+import { garantirSemana } from "@/lib/plano-corrida";
 
 type Sess = { id: string; data: string; tipo: string; kcal: number | null; duracao_s: number | null; distancia_m: number | null; nome: string | null; plano_dia: string | null };
 type Plano = { data: string; tipo: string; distancia_km: number; pace_alvo: string; descricao: string };
@@ -29,6 +30,7 @@ export default function Hoje() {
   const carregar = useCallback(async () => {
     const sb = createClient();
     const ini = dias[0], fim = dias[6];
+    await garantirSemana(ini);
     const [p, dp, ws, fl, nt, rp, um] = await Promise.all([
       sb.from("profiles").select("nome").maybeSingle(),
       sb.from("day_plans").select("data, atividades").gte("data", ini).lte("data", fim),
@@ -55,6 +57,8 @@ export default function Hoje() {
   useEffect(() => { carregar(); }, [carregar]);
 
   const feito = (data: string, tipo: string) => sessoes.some((s) => s.data === data && s.tipo === tipo);
+  // Corridas vêm do plano da semana (pausa e níveis já aplicados)
+  const ats = useCallback((d: string) => atividadesDoDia(d, ajustes[d], carregado ? planos.some((p) => p.data === d) : undefined), [ajustes, planos, carregado]);
 
   // Treino da fila em cada dia de musculação: feitos mostram o que foi feito; os próximos seguem a fila
   const fila = useMemo(() => {
@@ -63,14 +67,15 @@ export default function Hoje() {
     for (const d of dias) {
       const feitoNoDia = sessoes.find((s) => s.data === d && s.tipo === "musculacao" && ORDEM.includes(s.plano_dia as Dia));
       if (feitoNoDia) { out[d] = feitoNoDia.plano_dia as Dia; ultimo = feitoNoDia.plano_dia; continue; }
-      if (d >= hoje && atividadesDoDia(d, ajustes[d]).some((a) => a.tipo === "musculacao")) {
+      if (d >= hoje && ats(d).some((a) => a.tipo === "musculacao")) {
         out[d] = proximoDaFila(ultimo);
         ultimo = out[d];
       }
     }
     return out;
-  }, [dias, sessoes, ultimoAntes, hoje, ajustes]);
-  const atividadesHoje = atividadesDoDia(hoje, ajustes[hoje]);
+  }, [dias, sessoes, ultimoAntes, hoje, ats]);
+  const atividadesHoje = ats(hoje);
+  const corridaAmanha = (d: string) => planos.some((p) => p.data === addDias(d, 1));
   const semana = meta ? calcularSemana(hoje, meta, consumo) : null;
   const consumidoHoje = Math.round(consumo[hoje] || 0);
   const gastoHoje = sessoes.filter((s) => s.data === hoje).reduce((a, s) => a + (s.kcal || 0), 0);
@@ -91,7 +96,7 @@ export default function Hoje() {
         <div className="t">Atividades do dia</div>
         <div className="acts">
           {atividadesHoje.map((a) => (
-            <AtividadeLinha key={a.id} a={a} data={hoje} feito={feito(hoje, a.tipo)} treino={fila[hoje]} plano={planos.find((p) => p.data === hoje)} onPilates={() => registrarPilates(hoje)} />
+            <AtividadeLinha key={a.id} a={a} data={hoje} feito={feito(hoje, a.tipo)} treino={fila[hoje]} vesperaCorrida={corridaAmanha(hoje)} plano={planos.find((p) => p.data === hoje)} onPilates={() => registrarPilates(hoje)} />
           ))}
         </div>
       </section>
@@ -125,13 +130,13 @@ export default function Hoje() {
         <h2>Semana</h2>
         <div className="week">
           {dias.map((d) => {
-            const ats = atividadesDoDia(d, ajustes[d]);
-            const ok = ats.filter((a) => a.tipo !== "descanso").every((a) => feito(d, a.tipo)) && ats.some((a) => a.tipo !== "descanso");
+            const doDia = ats(d);
+            const ok = doDia.filter((a) => a.tipo !== "descanso").every((a) => feito(d, a.tipo)) && doDia.some((a) => a.tipo !== "descanso");
             return (
               <button key={d} className={"day" + (d === hoje ? " today" : "") + (ok && d <= hoje ? " done" : "") + (ajustes[d] ? " ajustado" : "")} onClick={() => setAberto(d)}>
                 <b>{CURTO_DIA[new Date(d + "T12:00:00Z").getUTCDay()]}</b>
                 <small>{fmtCurta(d)}{ajustes[d] ? " · ajustado" : ""}</small>
-                {ats.map((a) => <span key={a.id}>{a.tipo === "musculacao" && fila[d] ? DAYNAME[fila[d]].replace(" (perna)", "") : a.nome}</span>)}
+                {doDia.map((a) => <span key={a.id}>{a.tipo === "musculacao" && fila[d] ? DAYNAME[fila[d]].replace(" (perna)", "") : a.nome}</span>)}
               </button>
             );
           })}
@@ -143,6 +148,8 @@ export default function Hoje() {
         <DiaSheet
           data={aberto}
           ajuste={ajustes[aberto]}
+          atividades={ats(aberto)}
+          vesperaCorrida={corridaAmanha(aberto)}
           sessoes={sessoes.filter((s) => s.data === aberto)}
           plano={planos.find((p) => p.data === aberto)}
           treino={fila[aberto]}
@@ -155,15 +162,18 @@ export default function Hoje() {
   );
 }
 
-function AtividadeLinha({ a, data, feito, plano, treino, onPilates }: { a: Atividade; data: string; feito: boolean; plano?: Plano; treino?: Dia; onPilates: () => void }) {
+const AVISO_PERNA = "Amanhã tem corrida: Inferior só leve ou troque por um Superior";
+
+function AtividadeLinha({ a, data, feito, plano, treino, vesperaCorrida, onPilates }: { a: Atividade; data: string; feito: boolean; plano?: Plano; treino?: Dia; vesperaCorrida?: boolean; onPilates: () => void }) {
   let acao: React.ReactNode = null;
   if (feito) acao = <span className="chip ok">✓ Feito</span>;
   else if (a.tipo === "musculacao") acao = <Link className="btn small" href={`/musculacao${treino ? `?dia=${treino}` : ""}`}>Iniciar</Link>;
   else if (a.tipo === "corrida") acao = <Link className="btn small" href="/corrida">Ver plano</Link>;
+  else if (a.tipo === "fortalecimento") acao = <Link className="btn small" href="/fortalecimento">Abrir</Link>;
   else if (a.tipo === "pilates") acao = <button className="btn small" onClick={onPilates}>Fui</button>;
   else if (a.tipo === "muaythai") acao = <Link className="btn small" href={`/atividades?novo=muaythai&data=${data}`}>Registrar</Link>;
   const obs = a.tipo === "corrida" && plano ? `${TIPO_CORRIDA[plano.tipo] || plano.tipo} · ${plano.distancia_km} km · ${plano.pace_alvo}`
-    : a.tipo === "musculacao" && treino ? `${DAYNAME[treino]} (fila)` : a.obs;
+    : a.tipo === "musculacao" && treino ? `${DAYNAME[treino]} (fila)${treino === "L" && vesperaCorrida && !feito ? `. ${AVISO_PERNA}.` : ""}` : a.obs;
   return (
     <div className={"act" + (feito ? " done" : "")}>
       <div style={{ minWidth: 0 }}>
@@ -175,10 +185,9 @@ function AtividadeLinha({ a, data, feito, plano, treino, onPilates }: { a: Ativi
   );
 }
 
-function DiaSheet({ data, ajuste, sessoes, plano, treino, onClose, onSaved, onPilates }: {
-  data: string; ajuste?: string[]; sessoes: Sess[]; plano?: Plano; treino?: Dia; onClose: () => void; onSaved: () => void; onPilates: () => void;
+function DiaSheet({ data, ajuste, atividades: ats, vesperaCorrida, sessoes, plano, treino, onClose, onSaved, onPilates }: {
+  data: string; ajuste?: string[]; atividades: Atividade[]; vesperaCorrida: boolean; sessoes: Sess[]; plano?: Plano; treino?: Dia; onClose: () => void; onSaved: () => void; onPilates: () => void;
 }) {
-  const ats = atividadesDoDia(data, ajuste);
   const [editando, setEditando] = useState(false);
   const [sel, setSel] = useState<string[]>(ats.map((a) => a.id));
   const [salvando, setSalvando] = useState(false);
@@ -219,6 +228,7 @@ function DiaSheet({ data, ajuste, sessoes, plano, treino, onClose, onSaved, onPi
                 {letra && (
                   <>
                     <b className="small">{DAYNAME[letra]}{feito ? "" : " · próximo da fila"}</b>
+                    {letra === "L" && vesperaCorrida && !feito && <p className="msg err" style={{ margin: 0 }}>{AVISO_PERNA}.</p>}
                     <ol className="small" style={{ margin: 0, paddingLeft: 18 }}>
                       {itens(pref.l || "rua", pref.t || "80", letra).filter((i) => i.sets > 0).map((i) => (
                         <li key={i.name}>{i.name} · <span className="muted">{i.sx}</span></li>
@@ -233,6 +243,7 @@ function DiaSheet({ data, ajuste, sessoes, plano, treino, onClose, onSaved, onPi
                     <span className="muted">{plano.descricao}</span>
                   </p>
                 ) : <Link className="small" href="/corrida">Ver plano da corrida</Link>)}
+                {a.tipo === "fortalecimento" && !feito && <Link className="btn small" href="/fortalecimento">Abrir fortalecimento</Link>}
                 {a.tipo === "muaythai" && !feito && <Link className="btn small" href={`/atividades?novo=muaythai&data=${data}`}>Registrar muay thai</Link>}
               </div>
             );

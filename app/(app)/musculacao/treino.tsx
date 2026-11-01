@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { DAYNAME, DAYSHORT, DURNAME, LOCNAME, MUS, ORDEM, W, defReps, itens, parse, proximoDaFila, ytUrl, type Dia, type Local, type Tempo } from "@/lib/treinos";
-import { fmtCurta, fmtDuracao, hojeISO } from "@/lib/datas";
+import { addDias, fmtCurta, fmtDuracao, hojeISO } from "@/lib/datas";
 
 type Serie = { kg?: string; reps?: string; ok?: boolean };
 type Sessao = { d: Dia; l: Local; t: Tempo; start: number; sets: Record<number, Serie[]>; simple: Record<number, boolean> };
@@ -53,6 +53,7 @@ export default function Treino() {
   const params = useSearchParams();
   const [st, setSt] = useState<Estado>({ d: "U1", l: "rua", t: "80" });
   const [proximo, setProximo] = useState<Dia>("U1");
+  const [corridaAmanha, setCorridaAmanha] = useState(false);
   const escolhido = useRef(false);
   const [session, setSession] = useState<Sessao | null>(null);
   const [ultima, setUltima] = useState<Ultima>({});
@@ -121,6 +122,8 @@ export default function Treino() {
     setHist(hs);
     const prox = proximoDaFila(hs.find((x) => ORDEM.includes(x.plano_dia as Dia))?.plano_dia);
     setProximo(prox);
+    const { count } = await supabase.from("run_plan").select("id", { count: "exact", head: true }).eq("data", addDias(hojeISO(), 1));
+    setCorridaAmanha(!!count);
     if (!escolhido.current) setSt((e) => ({ ...e, d: prox }));
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -381,6 +384,10 @@ export default function Treino() {
               {lastSame && <span className="chip">Última vez: {fmtCurta(lastSame.data)}</span>}
             </div>
             {st.d !== proximo && <p className="note" style={{ margin: 0 }}>O próximo da fila é {DAYNAME[proximo]}. Você escolheu outro.</p>}
+            {st.d === "L" && corridaAmanha && (
+              <p className="msg err" style={{ margin: 0 }}>Amanhã tem corrida. Não faça perna pesada hoje: faça o Inferior só leve ou troque por um Superior.</p>
+            )}
+            {st.d === "L" && <p className="note" style={{ margin: 0 }}>Fase de dor na perna direita: unilaterais e controle, sem carga máxima em agachamento e leg press.</p>}
             <button className="btn" onClick={startWorkout}>Iniciar treino</button>
           </div>
         )}
