@@ -1,10 +1,11 @@
+import { origemPublica } from "@/lib/origem";
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { stravaConfigurado } from "@/lib/strava";
 
 // Início do OAuth do Strava
 export async function GET(request: Request) {
-  const { origin } = new URL(request.url);
+  const origin = origemPublica(request);
   if (!stravaConfigurado()) return NextResponse.redirect(`${origin}/strava?erro=config`);
 
   const state = randomBytes(16).toString("hex");

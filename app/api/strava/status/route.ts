@@ -1,3 +1,4 @@
+import { origemPublica } from "@/lib/origem";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ erro: "login" }, { status: 401 });
   if (!stravaConfigurado()) return NextResponse.json({ erro: "Strava não configurado" }, { status: 503 });
 
-  const { origin } = new URL(request.url);
+  const origin = origemPublica(request);
   if ((await assinaturas()).length) return NextResponse.json({ ok: true, ja: true });
   const body = new URLSearchParams({
     client_id: process.env.STRAVA_CLIENT_ID!,
