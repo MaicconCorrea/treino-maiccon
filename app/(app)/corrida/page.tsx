@@ -93,7 +93,7 @@ export default function Corrida() {
     <main className="wrap">
       <header>
         <h1>Corrida</h1>
-        <p className="sub">Retorno da perna direita: corridas curtas e leves, regra das 24h e fortalecimento.</p>
+        <p className="sub">Pausa de impacto e volta em etapas: intervalos de corrida e caminhada, regra das 24h e fortalecimento.</p>
       </header>
 
       {msg && <p className="msg ok">{msg}</p>}
@@ -124,7 +124,7 @@ export default function Corrida() {
 
       {emPausa && (
         <div className="alert">
-          <b>Pausa sem correr até {fmtDataCompleta(perfil!.pausa_ate!)}.</b> Bike ou caminhada leve estão liberadas se não doer. Cadeirinha e panturrilha (versão leve) também.
+          <b>Pausa sem correr até {fmtDataCompleta(perfil!.pausa_ate!)}.</b> Reação por estresse nas duas tíbias (RM de 04/11): a data vale até o ortopedista confirmar. Liberados: bike, natação, corrida na piscina funda e o fortalecimento.
           <div style={{ marginTop: 10 }}><Link className="btn small" href="/fortalecimento">Abrir fortalecimento</Link></div>
         </div>
       )}

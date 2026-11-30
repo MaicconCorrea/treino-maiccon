@@ -48,7 +48,7 @@ export default function Fortalecimento() {
   async function registrar() {
     await createClient().from("workout_sessions").insert({
       data: hoje, tipo: "fortalecimento", fonte: "manual", plano_dia: leve ? "leve" : null,
-      nome: `Fortalecimento ${leve ? "leve" : "em casa"} (${feitos.length} exercícios)`,
+      nome: `Fortalecimento ${leve ? "curto" : "completo"} (${feitos.length} exercícios)`,
     });
     try { localStorage.removeItem(CHAVE); } catch {}
     setFeitos([]);
@@ -62,8 +62,12 @@ export default function Fortalecimento() {
     <main className="wrap">
       <header>
         <h1>Fortalecimento</h1>
-        <p className="sub">Perna direita: panturrilha, quadríceps/joelho e base. Meta de {META_FORT_SEMANA}x por semana, contando o treino Inferior da academia.</p>
+        <p className="sub">Fase sem impacto: pé, canela, panturrilha, joelho e quadril. Meta de {META_FORT_SEMANA}x por semana, contando o treino Inferior da academia.</p>
       </header>
+
+      <section className="alert">
+        <b>Reação por estresse nas duas tíbias (RM de 04/11).</b> Sem corrida, saltos ou tênis até a liberação do ortopedista. Tudo aqui é sem impacto: dor até 3/10 durante e igual ou melhor na manhã seguinte.
+      </section>
 
       {msg && <p className="msg ok">{msg}</p>}
 
@@ -80,10 +84,10 @@ export default function Fortalecimento() {
 
       <section className="card">
         <div className="seg" role="group" aria-label="Versão">
-          <button aria-pressed={!leve} onClick={() => setLeve(false)}>Completa<small>9 exercícios</small></button>
-          <button aria-pressed={leve} onClick={() => setLeve(true)}>Leve<small>dia de pausa</small></button>
+          <button aria-pressed={!leve} onClick={() => setLeve(false)}>Completa<small>{FORTALECIMENTO.length} exercícios · ~35 min</small></button>
+          <button aria-pressed={leve} onClick={() => setLeve(true)}>Curta<small>{FORTALECIMENTO.filter((e) => e.pausa).length} exercícios · ~20 min</small></button>
         </div>
-        {leve && <p className="note" style={{ margin: 0 }}>Nos dias de pausa: só cadeirinha e panturrilha, sem forçar.</p>}
+        {leve && <p className="note" style={{ margin: 0 }}>Versão curta: dá para fazer antes do treino de Superior, depois de 5 min de bike leve.</p>}
         {lista.map((e, i) => {
           const titulo = i === 0 || lista[i - 1].grupo !== e.grupo ? e.grupo : null;
           const ok = feitos.includes(e.id);
@@ -102,7 +106,7 @@ export default function Fortalecimento() {
           );
         })}
         <button className="btn" onClick={registrar} disabled={!feitos.length}>Registrar sessão de hoje</button>
-        <p className="small muted" style={{ margin: 0 }}>Depois da corrida: rolo ou bolinha na panturrilha e na coxa, 1–2 min.</p>
+        <p className="small muted" style={{ margin: 0 }}>No fim: rolo ou bolinha na panturrilha e na coxa, 1–2 min.</p>
       </section>
 
       <section className="alert danger">

@@ -58,9 +58,13 @@ export function gerarSemana(segunda: string, retorno: boolean, nivel: number, pa
     // Dias preferidos: 2 corridas = ter + sáb; 3 = ter + qui + sáb. Dias de pausa saem.
     const opcoes = kms.length === 2 ? [[ter, sab], [qui, sab], [ter, qui]] : [[ter, qui, sab]];
     const dias = opcoes.find((o) => o.every(livre)) ?? [ter, qui, sab].filter(livre).slice(0, kms.length);
+    // Níveis 1 e 2: intervalos de corrida e caminhada (volta após a reação por estresse; Warden et al.)
+    const intervalo = nivel <= 1 ? "1 min correndo + 1 min andando, repetir até completar" : nivel === 2 ? "3 min correndo + 1 min andando, repetir até completar" : null;
     return dias.map((data, i) => ({
       data, tipo: "rodagem", distancia_km: kms[i], pace_alvo: paceLeve(),
-      descricao: `Rodagem leve, ritmo de conversa, terreno plano. ${TECNICA}`,
+      descricao: intervalo
+        ? `Caminhada + corrida: ${intervalo} a distância. Terreno plano. Se doer, pare e volte uma etapa. ${TECNICA}`
+        : `Rodagem leve, ritmo de conversa, terreno plano. ${TECNICA}`,
     }));
   }
 
@@ -93,13 +97,15 @@ export function avaliar(f?: Feedback): "parar" | "reduzir" | "ok" | "aguardando"
 }
 
 export const REGRAS_CORRIDA = [
-  "Retorno com 4–5 km por corrida, a 6:00/km ou mais lento (ritmo de conversa).",
+  "Reação por estresse nas duas tíbias (RM 04/11): sem corrida até a liberação do ortopedista. Antes de voltar: andar 30–45 min sem dor, apertar a canela sem dor, 10–15 pulinhos numa perna só sem dor e 25 elevações de panturrilha numa perna só.",
+  "Volta em etapas: intervalos de corrida e caminhada (níveis 1 e 2), depois corrida contínua, depois dias seguidos e só no fim velocidade. Se doer, pare, folgue 1 dia e volte uma etapa.",
+  "Corridas a 6:00/km ou mais lento (ritmo de conversa). Nada de longão nas primeiras 6–8 semanas.",
   "Progressão de +1 km por semana, no máximo +10% do volume semanal.",
   "2–3 corridas curtas por semana em vez de 1 longa.",
   "90% dos treinos em ritmo leve. Pace 5 só depois de 3–4 semanas sem dor, e com tiros curtos.",
-  "Técnica: passos mais curtos e rápidos (cadência maior), pé aterrissando embaixo do quadril.",
+  "Técnica: passos mais curtos e rápidos (cadência de ~155 para 165–170 passos/min, metrônomo ajuda), pé aterrissando embaixo do quadril.",
   "Regra das 24h: dor até 3/10 que some até a manhã seguinte, mantém. Pior no dia seguinte, reduz o próximo treino. Dor acima de 5/10 ou mancando, para.",
-  "Nos dias de pausa, bike ou caminhada leve estão liberadas se não doer.",
+  "Na pausa: bike, natação ou corrida na piscina funda e o fortalecimento 3x por semana.",
 ];
 
 export const ALERTAS_MEDICO = [
@@ -107,4 +113,5 @@ export const ALERTAS_MEDICO = [
   "Dor que acorda à noite",
   "Não conseguir apoiar o pé direito",
   "Joelho inchado",
+  "Dor na canela num ponto que dói ao apertar, ou que aparece andando",
 ];
