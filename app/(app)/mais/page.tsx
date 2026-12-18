@@ -8,6 +8,7 @@ export default function Mais() {
         <h1>Mais</h1>
       </header>
       <section className="card links">
+        <Link href="/nutricao">Nutrição <span>Registro livre, metas e semana</span></Link>
         <Link href="/fortalecimento">Fortalecimento <span>Perna direita, 3x por semana</span></Link>
         <Link href="/corpo">Corpo <span>Bioimpedância e gráficos</span></Link>
         <Link href="/protocolo">Protocolo <span>Suplementos e receitas</span></Link>

@@ -7,7 +7,7 @@ const TABS = [
   { href: "/", label: "Hoje", ic: "H" },
   { href: "/musculacao", label: "Treino", ic: "M" },
   { href: "/corrida", label: "Corrida", ic: "C" },
-  { href: "/nutricao", label: "Nutrição", ic: "N" },
+  { href: "/dieta", label: "Dieta", ic: "D" },
   { href: "/mais", label: "Mais", ic: "+" },
 ];
 const MAIS = ["/mais", "/fortalecimento","/corpo", "/protocolo", "/atividades", "/strava", "/perfil"];
@@ -15,7 +15,10 @@ const MAIS = ["/mais", "/fortalecimento","/corpo", "/protocolo", "/atividades", 
 export default function Tabbar() {
   const path = usePathname();
   const ativo = (href: string) =>
-    href === "/" ? path === "/" : href === "/mais" ? MAIS.some((p) => path.startsWith(p)) : path.startsWith(href);
+    href === "/" ? path === "/"
+      : href === "/mais" ? MAIS.some((p) => path.startsWith(p))
+      : href === "/dieta" ? path.startsWith("/dieta") || path.startsWith("/nutricao")
+      : path.startsWith(href);
   return (
     <nav className="tabbar" aria-label="Seções">
       <ul>

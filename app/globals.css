@@ -230,3 +230,60 @@ td.down { color: var(--danger); font-weight: 600 }
 .result b { font-weight: 600 }
 .result small { display: block; color: var(--muted); font-size: .75rem }
 .result .r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
+
+/* ---------- Dieta: resumo, linha do tempo das refeições e semana ---------- */
+.dieta-resumo { flex-direction: row; align-items: center; gap: 16px }
+.anel {
+  --p: 0; width: 92px; height: 92px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--done) calc(var(--p) * 360deg), var(--line) 0);
+}
+.anel span { width: 72px; height: 72px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 1.1rem; color: var(--muted) }
+.anel b { font-size: 1.9rem; color: var(--fg) }
+.dieta-nums { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.dieta-nums div { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap }
+.dieta-nums b { font-family: var(--display); font-weight: 800; font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums }
+.dieta-nums span { font-size: .8rem; color: var(--muted) }
+.dieta-nums .prox { font-size: .85rem; color: var(--accent) }
+.dieta-nums .prox b { font: 600 .85rem var(--body) }
+
+.timeline { display: flex; flex-direction: column; gap: 10px }
+.meal { display: grid; grid-template-columns: 46px 1fr; gap: 8px; position: relative }
+.meal::before { content: ""; position: absolute; left: 22px; top: 26px; bottom: -14px; width: 2px; background: var(--line) }
+.meal:last-child::before { display: none }
+.meal .hora { font-family: var(--display); font-weight: 800; font-size: .95rem; font-variant-numeric: tabular-nums; text-align: center; background: var(--bg); position: relative; z-index: 1; padding: 10px 0 4px; color: var(--muted) }
+.meal.next .hora { color: var(--accent) }
+.meal.done .hora { color: var(--done) }
+.meal-card { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.meal.next .meal-card { box-shadow: 0 0 0 2px var(--accent-soft) }
+.meal.opt .meal-card { border-left-color: var(--line); border-style: dashed; border-left-style: solid }
+.meal.done .meal-card { background: var(--done-soft); border-color: var(--done); border-left-color: var(--done) }
+.meal-hd { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start }
+.meal-hd > div:first-child { display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
+.meal-hd b { font-size: 1.02rem }
+.meal-kcal { text-align: right; font-size: .78rem; color: var(--muted); white-space: nowrap; line-height: 1.25 }
+.meal-kcal b { font-family: var(--display); font-weight: 800; font-size: 1.25rem; color: var(--fg) }
+.itens { display: flex; flex-direction: column; border-top: 1px solid var(--line) }
+.it { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: .92rem }
+.it:last-child { border-bottom: 0 }
+.it small { color: var(--muted) }
+.it b { font-family: var(--display); font-weight: 800; font-size: 1.05rem; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--accent) }
+.meal.done .it b { color: var(--done) }
+.meal-acts { display: flex; gap: 6px; flex-wrap: wrap }
+.meal-acts .btn { flex: 1 1 0; min-width: 88px }
+.btn.ok { background: var(--done) }
+.foto-btn { cursor: pointer; display: inline-flex; justify-content: center; align-items: center }
+.thumb { border: 0; padding: 0; background: none; cursor: pointer; align-self: flex-start }
+.thumb img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; display: block }
+
+.semana-grid { display: flex; flex-direction: column; gap: 4px }
+.sg-row { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 6px; align-items: center; border: 0; background: none; padding: 3px 4px; border-radius: 8px; font: inherit; color: inherit; text-align: left; cursor: pointer }
+.sg-row:first-child { cursor: default; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600 }
+.sg-row:first-child span { text-align: center }
+.sg-row.sel { background: var(--accent-soft) }
+.sg-row [role="rowheader"] { font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums }
+.sq { height: 22px; border-radius: 6px; background: var(--line) }
+.sq.ok { background: var(--done) }
+.sq.troca { background: var(--warn) }
+.sq.falta { background: color-mix(in srgb, var(--danger) 35%, var(--line)) }
+.lote { display: flex; flex-direction: column; gap: 10px }
+.lote-bloco { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--bg); display: flex; flex-direction: column; gap: 6px }
